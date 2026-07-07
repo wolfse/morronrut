@@ -16,7 +16,7 @@
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-            background: linear-gradient(135deg, #ff9a56 0%, #ff6a88 50%, #a18cd1 100%);
+            background: linear-gradient(135deg, #a1c4fd 0%, #4a9fc4 45%, #16697a 100%);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -24,6 +24,36 @@
             padding: 15px;
             position: relative;
             overflow: hidden;
+        }
+
+        /* Maritim våg längst ner */
+        .waves {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 90px;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .waves svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .wave-layer {
+            animation: waveMove 12s ease-in-out infinite alternate;
+        }
+
+        .wave-layer.slow {
+            animation-duration: 18s;
+            opacity: 0.5;
+        }
+
+        @keyframes waveMove {
+            from { transform: translateX(-20px); }
+            to { transform: translateX(20px); }
         }
 
         .container {
@@ -555,12 +585,18 @@
     </style>
 </head>
 <body>
+    <div class="waves" aria-hidden="true">
+        <svg viewBox="0 0 1440 90" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path class="wave-layer slow" fill="#0f5e6f" fill-opacity="0.55" d="M0,50 C240,20 480,80 720,55 C960,30 1200,75 1440,50 L1440,90 L0,90 Z"></path>
+            <path class="wave-layer" fill="#0b4b5a" fill-opacity="0.75" d="M0,62 C240,40 480,88 720,66 C960,44 1200,84 1440,62 L1440,90 L0,90 Z"></path>
+        </svg>
+    </div>
     <div class="container">
-        <h1>☀️ Godmorgon Rutis!</h1>
+        <h1>⛵ Godmorgon Rutis!</h1>
         
         <div class="schedule-selector">
+            <button class="schedule-btn" onclick="setSchedule('dawn')" id="btn-dawn">06:30</button>
             <button class="schedule-btn active" onclick="setSchedule('early')" id="btn-early">09:00</button>
-            <button class="schedule-btn" onclick="setSchedule('late')" id="btn-late">10:40</button>
             <button class="schedule-btn" onclick="showCustomTime()" id="btn-custom">Övrigt ⏰</button>
         </div>
 
@@ -624,8 +660,8 @@
     <script>
         // Scheman
         const SCHEDULES = {
-            early: { start: { hours: 6, minutes: 30 }, end: { hours: 8, minutes: 30 } }, // Börjar 09:00
-            late: { start: { hours: 8, minutes: 10 }, end: { hours: 10, minutes: 10 } }  // Börjar 10:40
+            dawn: { start: { hours: 4, minutes: 30 }, end: { hours: 6, minutes: 10 } },  // Börjar 06:30
+            early: { start: { hours: 6, minutes: 30 }, end: { hours: 8, minutes: 30 } }  // Börjar 09:00
         };
 
         let currentSchedule = 'early';
@@ -875,16 +911,16 @@
 
             if (remainingMinutes > 30) {
                 statusMessage.className = 'status-message status-ok';
-                statusMessage.textContent = '🏖️ Gott om tid';
+                statusMessage.textContent = '⚓ Gott om tid';
             } else if (remainingMinutes > 10) {
                 statusMessage.className = 'status-message status-hurry';
                 statusMessage.textContent = '🌊 Dags att skynda på';
             } else if (remainingMinutes > 0) {
                 statusMessage.className = 'status-message status-late';
-                statusMessage.textContent = '🏃‍♀️ Skynda dig!';
+                statusMessage.textContent = '⛵ Skynda dig!';
             } else {
                 statusMessage.className = 'status-message status-late';
-                statusMessage.textContent = '🚶‍♀️ Dags att gå';
+                statusMessage.textContent = '⛴️ Dags att gå';
             }
 
             if (remainingMinutes > 0) {
