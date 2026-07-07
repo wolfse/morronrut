@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Morgontid">
+    <title>Ruts morgonklocka</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #ff9a56 0%, #ff6a88 50%, #a18cd1 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            text-align: center;
+            color: #e94560;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            font-weight: 600;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.5em;
+                margin-bottom: 15px;
+            }
+        }
+
+        .schedule-selector {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .schedule-btn {
+            background: rgba(233, 69, 96, 0.2);
+            color: #e94560;
+            border: 2px solid #e94560;
+            padding: 10px 16px;
+            font-size: 0.95em;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            min-width: 100px;
+        }
+
+        .schedule-btn:hover {
+            background: rgba(233, 69, 96, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .schedule-btn:active {
+            transform: translateY(0);
+        }
+
+        .schedule-btn.active {
+            background: #e94560;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .custom-time-picker {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 12px;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .custom-time-picker label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .custom-time-picker input[type="time"] {
+            padding: 10px;
+            font-size: 1.2em;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            width: 150px;
+        }
+
+        .custom-time-picker button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .custom-time-picker button:first-of-type {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .custom-time-picker button:last-of-type {
+            background: #f44336;
+            color: white;
+        }
+
+        @media (max-width: 480px) {
+            .schedule-selector {
+                margin-bottom: 20px;
+                gap: 6px;
+            }
+
+            .schedule-btn {
+                padding: 8px 12px;
+                font-size: 0.85em;
+                min-width: 90px;
+            }
+        }
+
+        .clock-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 25px;
+        }
+
+        .analog-clock {
+            width: 220px;
+            height: 220px;
+            border: 4px solid #e94560;
+            border-radius: 50%;
+            position: relative;
+            background: #fff;
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.3);
+        }
+
+        @media (max-width: 480px) {
+            .analog-clock {
+                width: 200px;
+                height: 200px;
+                border: 4px solid #e94560;
+            }
+        }
+
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            border-radius: 10px;
+            z-index: 15;
+        }
+
+        .hour-hand {
+            width: 6px;
+            height: 55px;
+            background: #1a1a2e;
+            margin-left: -3px;
+        }
+
+        .minute-hand {
+            width: 4px;
+            height: 75px;
+            background: #e94560;
+            margin-left: -2px;
+        }
+
+        .second-hand {
+            width: 2px;
+            height: 85px;
+            background: #16213e;
+            margin-left: -1px;
+        }
+
+        @media (max-width: 480px) {
+            .hour-hand {
+                width: 5px;
+                height: 50px;
+                margin-left: -2.5px;
+            }
+
+            .minute-hand {
+                width: 3px;
+                height: 68px;
+                margin-left: -1.5px;
+            }
+
+            .second-hand {
+                width: 2px;
+                height: 75px;
+            }
+        }
+
+        .clock-center {
+            width: 14px;
+            height: 14px;
+            background: #e94560;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 20;
+        }
+
+        .clock-number {
+            position: absolute;
+            font-size: 18px;
+            font-weight: bold;
+            color: #1a1a2e;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (max-width: 480px) {
+            .clock-number {
+                font-size: 16px;
+                width: 22px;
+                height: 22px;
+            }
+        }
+
+        .clock-number {
+            position: absolute;
+            font-size: 18px;
+            font-weight: bold;
+            color: #1a1a2e;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (max-width: 480px) {
+            .clock-number {
+                font-size: 16px;
+                width: 22px;
+                height: 22px;
+            }
+        }
+
+        .digital-time {
+            text-align: center;
+            font-size: 2.5em;
+            font-weight: 300;
+            color: #2c3e50;
+            margin: 20px 0;
+            font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+            letter-spacing: 2px;
+        }
+
+        @media (max-width: 480px) {
+            .digital-time {
+                font-size: 2em;
+                margin: 15px 0;
+            }
+        }
+
+        .timeline-container {
+            margin: 30px 0;
+        }
+
+        @media (max-width: 480px) {
+            .timeline-container {
+                margin: 20px 0;
+            }
+        }
+
+        .timeline-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        @media (max-width: 480px) {
+            .timeline-label {
+                font-size: 0.9em;
+            }
+        }
+
+        .start-time { color: #4ecca3; }
+        .end-time { color: #e94560; }
+
+        .timeline {
+            width: 100%;
+            height: 50px;
+            background: #1a1a2e;
+            border-radius: 25px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #16213e;
+        }
+
+        @media (max-width: 480px) {
+            .timeline {
+                height: 40px;
+            }
+        }
+
+        .timeline-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecca3 0%, #f9a826 50%, #e94560 100%);
+            border-radius: 25px;
+            transition: width 0.5s ease;
+            position: relative;
+        }
+
+        .timeline-marker {
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 30px;
+            background: white;
+            border: 3px solid #e94560;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        @media (max-width: 480px) {
+            .timeline-marker {
+                width: 24px;
+                height: 24px;
+                border: 2px solid #e94560;
+            }
+        }
+
+        .status-message {
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: 600;
+            margin: 25px 0;
+            padding: 15px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        @media (max-width: 480px) {
+            .status-message {
+                font-size: 1.2em;
+                margin: 20px 0;
+                padding: 12px;
+            }
+        }
+
+        .status-ok {
+            background: rgba(78, 204, 163, 0.2);
+            color: #4ecca3;
+            border: 2px solid #4ecca3;
+        }
+
+        .status-hurry {
+            background: rgba(249, 168, 38, 0.2);
+            color: #f9a826;
+            border: 2px solid #f9a826;
+        }
+
+        .status-late {
+            background: rgba(233, 69, 96, 0.2);
+            color: #e94560;
+            border: 2px solid #e94560;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .time-remaining {
+            text-align: center;
+            font-size: 1.4em;
+            color: #2c3e50;
+            margin: 15px 0;
+            font-weight: 300;
+        }
+
+        @media (max-width: 480px) {
+            .time-remaining {
+                font-size: 1.1em;
+            }
+        }
+
+        .sound-indicator {
+            text-align: center;
+            color: #4ecca3;
+            font-size: 1.1em;
+            margin-top: 15px;
+            min-height: 25px;
+            font-weight: 500;
+        }
+
+        @media (max-width: 480px) {
+            .sound-indicator {
+                font-size: 1em;
+                min-height: 20px;
+            }
+        }
+
+        .beep-flash {
+            animation: flash 0.5s;
+        }
+
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Visuell blink för 5-minuterspåminnelse */
+        .notification-blink {
+            animation: blink-notification 1.5s ease-in-out;
+        }
+
+        @keyframes blink-notification {
+            0% { 
+                transform: scale(1);
+                box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            }
+            25% { 
+                transform: scale(1.03);
+                box-shadow: 0 10px 60px rgba(233, 69, 96, 0.6);
+            }
+            50% { 
+                transform: scale(1);
+                box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            }
+            75% { 
+                transform: scale(1.03);
+                box-shadow: 0 10px 60px rgba(233, 69, 96, 0.6);
+            }
+            100% { 
+                transform: scale(1);
+                box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            }
+        }
+
+        .status-blink {
+            animation: pulse-status 0.6s ease-in-out 3;
+        }
+
+        @keyframes pulse-status {
+            0%, 100% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% { 
+                transform: scale(1.05);
+                opacity: 0.9;
+            }
+        }
+
+        /* Tablett-påminnelse */
+        .pill-reminder {
+            background: rgba(249, 168, 38, 0.3);
+            border: 2px solid #f9a826;
+            color: #f9a826;
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .pill-reminder:hover {
+            background: rgba(249, 168, 38, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .pill-reminder.checked {
+            opacity: 0;
+            transform: scale(0.8);
+            pointer-events: none;
+        }
+
+        .pill-checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #f9a826;
+            border-radius: 6px;
+            background: transparent;
+            flex-shrink: 0;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .pill-checkbox.checked {
+            background: #f9a826;
+        }
+
+        .pill-checkbox.checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .pill-text {
+            flex: 1;
+        }
+
+        @media (max-width: 480px) {
+            .pill-reminder {
+                font-size: 1em;
+                padding: 12px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>☀️ Godmorgon Rutis!</h1>
+        
+        <div class="schedule-selector">
+            <button class="schedule-btn active" onclick="setSchedule('early')" id="btn-early">09:00</button>
+            <button class="schedule-btn" onclick="setSchedule('late')" id="btn-late">10:40</button>
+            <button class="schedule-btn" onclick="showCustomTime()" id="btn-custom">Övrigt ⏰</button>
+        </div>
+
+        <!-- Övrigt: ange när du måste gå -->
+        <div class="custom-time-picker" id="customTimePicker" style="display: none;">
+            <label for="customTime">När måste du gå?</label>
+            <input type="time" id="customTime" />
+            <button onclick="setCustomTime()">OK</button>
+            <button onclick="cancelCustomTime()">Avbryt</button>
+        </div>
+
+        <!-- Tablett-påminnelse - hon hanterar detta själv
+        <div class="pill-reminder" id="pillReminder" onclick="togglePillReminder()">
+            <div class="pill-checkbox" id="pillCheckbox"></div>
+            <div class="pill-text">< Alla som tagit tablett klickar här</div>
+        </div>
+        -->
+        
+        <div class="clock-container">
+            <div class="analog-clock" id="analogClock">
+                <div class="hand hour-hand" id="hourHand"></div>
+                <div class="hand minute-hand" id="minuteHand"></div>
+                <div class="hand second-hand" id="secondHand"></div>
+                <div class="clock-center"></div>
+            </div>
+        </div>
+
+        <div class="digital-time" id="digitalTime">00:00:00</div>
+
+        <div class="timeline-container">
+            <div class="timeline-label">
+                <span class="start-time">07:00</span>
+                <span class="end-time">08:40</span>
+            </div>
+            <div class="timeline">
+                <div class="timeline-progress" id="timelineProgress">
+                    <div class="timeline-marker"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-message" id="statusMessage">Laddar...</div>
+        <div class="time-remaining" id="timeRemaining"></div>
+
+        <div class="sound-indicator" id="soundIndicator"></div>
+
+        <!-- Testknapp (dold normalt, visa genom att trycka på titeln) -->
+        <div id="testControls" style="display: none; margin-top: 20px; padding: 15px; background: rgba(255,255,255,0.1); border-radius: 10px;">
+            <div style="text-align: center; color: #4ecca3; font-weight: 600; margin-bottom: 10px;">Test-läge</div>
+            <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+                <button onclick="setTestTime(6, 30)" style="background: #4ecca3; color: #1a1a2e; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.9em;">06:30</button>
+                <button onclick="setTestTime(7, 0)" style="background: #4ecca3; color: #1a1a2e; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.9em;">07:00</button>
+                <button onclick="setTestTime(7, 30)" style="background: #4ecca3; color: #1a1a2e; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.9em;">07:30</button>
+                <button onclick="setTestTime(8, 0)" style="background: #4ecca3; color: #1a1a2e; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.9em;">08:00</button>
+                <button onclick="setTestTime(8, 20)" style="background: #f9a826; color: #1a1a2e; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.9em;">08:20</button>
+                <button onclick="resetTestTime()" style="background: #e94560; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.9em;">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Scheman
+        const SCHEDULES = {
+            early: { start: { hours: 6, minutes: 30 }, end: { hours: 8, minutes: 30 } }, // Börjar 09:00
+            late: { start: { hours: 8, minutes: 10 }, end: { hours: 10, minutes: 10 } }  // Börjar 10:40
+        };
+
+        let currentSchedule = 'early';
+        let START_TIME = SCHEDULES.early.start;
+        let END_TIME = SCHEDULES.early.end;
+        let customMode = false; // Övrigt-läge där vi bara räknar från nu
+        const BEEP_INTERVAL = 5; // minuter
+
+        let lastBeepMinute = -1;
+        let pillTaken = false;
+        let testMode = false;
+        let testTime = null;
+
+        // Aktivera test-läge genom att klicka på titeln
+        document.addEventListener('DOMContentLoaded', function() {
+            const title = document.querySelector('h1');
+            let clickCount = 0;
+            let clickTimer = null;
+            
+            title.addEventListener('click', function() {
+                clickCount++;
+                if (clickTimer) clearTimeout(clickTimer);
+                
+                clickTimer = setTimeout(() => {
+                    if (clickCount >= 3) {
+                        const testControls = document.getElementById('testControls');
+                        testControls.style.display = testControls.style.display === 'none' ? 'block' : 'none';
+                    }
+                    clickCount = 0;
+                }, 500);
+            });
+        });
+
+        // Sätt testtid
+        function setTestTime(hours, minutes) {
+            testMode = true;
+            testTime = new Date();
+            testTime.setHours(hours, minutes, 0, 0);
+            
+            // Byt till sportlov om inte redan valt
+            if (currentSchedule !== 'sportlov') {
+                setSchedule('sportlov');
+            }
+            
+            updateClock();
+        }
+
+        // Återställ till verklig tid
+        function resetTestTime() {
+            testMode = false;
+            testTime = null;
+            updateClock();
+        }
+
+        // Hämta aktuell tid (verklig eller test)
+        function getCurrentTime() {
+            if (testMode && testTime) {
+                return testTime;
+            }
+            return new Date();
+        }
+
+        // Tablett-påminnelse
+        function togglePillReminder() {
+            pillTaken = true;
+            const reminder = document.getElementById('pillReminder');
+            const checkbox = document.getElementById('pillCheckbox');
+            
+            checkbox.classList.add('checked');
+            
+            setTimeout(() => {
+                reminder.classList.add('checked');
+            }, 300);
+        }
+
+        // Visuell blink istället för ljud
+        function showVisualNotification() {
+            // Blink hela containern
+            const container = document.querySelector('.container');
+            container.classList.add('notification-blink');
+            
+            // Blink statusmeddelandet
+            const statusMessage = document.getElementById('statusMessage');
+            statusMessage.classList.add('status-blink');
+            
+            // Visa text-indikator
+            const indicator = document.getElementById('soundIndicator');
+            indicator.textContent = '⏰ 5 minuter passerat!';
+            indicator.classList.add('beep-flash');
+            
+            // Ta bort animationer efter de är klara
+            setTimeout(() => {
+                container.classList.remove('notification-blink');
+                statusMessage.classList.remove('status-blink');
+            }, 1500);
+            
+            setTimeout(() => {
+                indicator.textContent = '';
+                indicator.classList.remove('beep-flash');
+            }, 3000);
+        }
+
+        // Byt schema
+        function setSchedule(schedule) {
+            customMode = false; // Stäng av custom-läge
+            currentSchedule = schedule;
+            START_TIME = SCHEDULES[schedule].start;
+            END_TIME = SCHEDULES[schedule].end;
+            
+            // Dölj custom time picker
+            document.getElementById('customTimePicker').style.display = 'none';
+            
+            // Uppdatera knapparnas utseende
+            document.querySelectorAll('.schedule-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + schedule).classList.add('active');
+            
+            // Uppdatera tidsetiketter
+            const startLabel = `${String(START_TIME.hours).padStart(2, '0')}:${String(START_TIME.minutes).padStart(2, '0')}`;
+            const endLabel = `${String(END_TIME.hours).padStart(2, '0')}:${String(END_TIME.minutes).padStart(2, '0')}`;
+            document.querySelector('.start-time').textContent = startLabel;
+            document.querySelector('.end-time').textContent = endLabel;
+            
+            // Återställ pip-räknare
+            lastBeepMinute = -1;
+            
+            // Uppdatera direkt
+            updateClock();
+        }
+
+        function showCustomTime() {
+            document.getElementById('customTimePicker').style.display = 'block';
+            // Sätt default till nu + 30 min
+            const now = new Date();
+            now.setMinutes(now.getMinutes() + 30);
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            document.getElementById('customTime').value = timeStr;
+        }
+
+        function setCustomTime() {
+            const timeInput = document.getElementById('customTime').value;
+            if (!timeInput) return;
+
+            const [hours, minutes] = timeInput.split(':').map(Number);
+            
+            customMode = true;
+            END_TIME = { hours, minutes };
+            
+            // I custom-läge räknar vi bara från nu till sluttid
+            const now = getCurrentTime();
+            START_TIME = { hours: now.getHours(), minutes: now.getMinutes() };
+            
+            // Uppdatera knapparnas utseende
+            document.querySelectorAll('.schedule-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-custom').classList.add('active');
+            
+            // Dölj picker
+            document.getElementById('customTimePicker').style.display = 'none';
+            
+            // Uppdatera tidsetiketter
+            document.querySelector('.start-time').textContent = 'Nu';
+            const endLabel = `${String(END_TIME.hours).padStart(2, '0')}:${String(END_TIME.minutes).padStart(2, '0')}`;
+            document.querySelector('.end-time').textContent = endLabel;
+            
+            // Uppdatera direkt
+            updateClock();
+        }
+
+        function cancelCustomTime() {
+            document.getElementById('customTimePicker').style.display = 'none';
+        }
+
+        function getMinutesSince(hours, minutes) {
+            const now = getCurrentTime();
+            const target = new Date(now);
+            target.setHours(hours, minutes, 0, 0);
+            return Math.floor((now - target) / 60000);
+        }
+
+        function getTotalMinutes(startTime, endTime) {
+            return (endTime.hours * 60 + endTime.minutes) - (startTime.hours * 60 + startTime.minutes);
+        }
+
+        function getMinutesUntil(hours, minutes) {
+            const now = getCurrentTime();
+            const targetTime = new Date(now);
+            targetTime.setHours(hours, minutes, 0, 0);
+            
+            if (targetTime < now) {
+                targetTime.setDate(targetTime.getDate() + 1);
+            }
+            
+            const diffMs = targetTime - now;
+            return Math.floor(diffMs / 60000);
+        }
+
+        function formatTime(minutes) {
+            const hours = Math.floor(minutes / 60);
+            const mins = minutes % 60;
+            if (hours > 0) {
+                return `${hours} timme${hours !== 1 ? 'r' : ''} och ${mins} minut${mins !== 1 ? 'er' : ''}`;
+            }
+            return `${mins} minut${mins !== 1 ? 'er' : ''}`;
+        }
+
+        function updateClock() {
+            const now = getCurrentTime();
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+
+            // Uppdatera digital klocka
+            document.getElementById('digitalTime').textContent = 
+                `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+            // Uppdatera klockvisare
+            const hourDeg = (hours % 12) * 30 + minutes * 0.5;
+            const minuteDeg = minutes * 6;
+            const secondDeg = seconds * 6;
+
+            document.getElementById('hourHand').style.transform = `rotate(${hourDeg}deg)`;
+            document.getElementById('minuteHand').style.transform = `rotate(${minuteDeg}deg)`;
+            document.getElementById('secondHand').style.transform = `rotate(${secondDeg}deg)`;
+
+            // Uppdatera tidslinje och status
+            let totalMinutes, elapsedMinutes, remainingMinutes;
+            
+            if (customMode) {
+                // I custom-läge: räkna bara från nu till sluttid
+                remainingMinutes = getMinutesUntil(END_TIME.hours, END_TIME.minutes);
+                totalMinutes = remainingMinutes; // Total = vad som återstår
+                elapsedMinutes = 0; // Vi har inte börjat någon rutin
+            } else {
+                // Normalt läge: fast morgonrutin från START till END
+                totalMinutes = getTotalMinutes(START_TIME, END_TIME);
+                elapsedMinutes = getMinutesSince(START_TIME.hours, START_TIME.minutes);
+                remainingMinutes = totalMinutes - elapsedMinutes;
+            }
+
+            let progress = customMode ? 0 : (elapsedMinutes / totalMinutes) * 100;
+            progress = Math.max(0, Math.min(100, progress));
+
+            document.getElementById('timelineProgress').style.width = progress + '%';
+
+            // Uppdatera statusmeddelande
+            const statusMessage = document.getElementById('statusMessage');
+            const timeRemaining = document.getElementById('timeRemaining');
+
+            if (remainingMinutes > 30) {
+                statusMessage.className = 'status-message status-ok';
+                statusMessage.textContent = '🏖️ Gott om tid';
+            } else if (remainingMinutes > 10) {
+                statusMessage.className = 'status-message status-hurry';
+                statusMessage.textContent = '🌊 Dags att skynda på';
+            } else if (remainingMinutes > 0) {
+                statusMessage.className = 'status-message status-late';
+                statusMessage.textContent = '🏃‍♀️ Skynda dig!';
+            } else {
+                statusMessage.className = 'status-message status-late';
+                statusMessage.textContent = '🚶‍♀️ Dags att gå';
+            }
+
+            if (remainingMinutes > 0) {
+                timeRemaining.textContent = `${formatTime(remainingMinutes)} kvar`;
+            } else {
+                timeRemaining.textContent = '';
+            }
+
+            // Visuell blink var 5:e minut (inte i test-läge)
+            if (!testMode && elapsedMinutes >= 0 && remainingMinutes > 0) {
+                if (minutes % BEEP_INTERVAL === 0 && minutes !== lastBeepMinute) {
+                    showVisualNotification();
+                    lastBeepMinute = minutes;
+                }
+            }
+        }
+
+        // Lägg till klocksiffror
+        function addClockNumbers() {
+            const clock = document.getElementById('analogClock');
+            const isMobile = window.innerWidth <= 480;
+            const clockSize = isMobile ? 200 : 220;
+            const centerOffset = clockSize / 2;
+            const radius = (clockSize / 2) - 24;
+            
+            for (let i = 1; i <= 12; i++) {
+                const angle = (i * 30 - 90) * (Math.PI / 180);
+                const x = centerOffset + radius * Math.cos(angle);
+                const y = centerOffset + radius * Math.sin(angle);
+                
+                const number = document.createElement('div');
+                number.className = 'clock-number';
+                number.textContent = i;
+                number.style.left = (x - 12) + 'px';
+                number.style.top = (y - 12) + 'px';
+                
+                clock.appendChild(number);
+            }
+        }
+
+        // Initialisera
+        addClockNumbers();
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>
